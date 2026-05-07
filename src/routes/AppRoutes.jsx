@@ -2,10 +2,8 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import PrivateRoute  from "./PrivateRoute";
 import RoleRoute     from "./RoleRoute";
 import MainLayout    from "../layouts/MainLayout";
-
 import LoginPage     from "../features/auth/pages/LoginPage";
 import RegisterPage  from "../features/auth/pages/RegisterPage";
-
 import UserDashboard from "../features/dashboard/pages/UserDashboard";
 import BrowsePgs     from "../features/pgs/pages/BrowsePgs";
 import ViewPg        from "../features/pgs/pages/ViewPg";
@@ -14,6 +12,7 @@ import EditPg        from "../features/pgs/pages/EditPg";
 import GetListing    from "../features/pgs/pages/GetListing";
 import MyBookings    from "../features/bookings/pages/MyBookings";
 import OwnerBookings from "../features/bookings/pages/OwnerBookings";
+import ProfilePage from "../features/profile/pages/ProfilePage";
 
 const Placeholder = ({ title }) => (
   <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"calc(100vh - 56px)", flexDirection:"column", gap:12, color:"#94a3b8", fontFamily:"system-ui" }}>
@@ -59,6 +58,9 @@ export default function AppRoutes() {
         <Route path="bookings" element={
           <RoleRoute role="USER"><MyBookings /></RoleRoute>
         }/>
+        <Route path="profile" element={
+          <RoleRoute role="USER"><ProfilePage /></RoleRoute>
+        }/>
 
         {/* ── OWNER-only pages ─────────────────────────────────
             Users who visit these see <AccessDenied requiredRole="OWNER" />
@@ -80,7 +82,6 @@ export default function AppRoutes() {
         <Route path="saved"    element={<Placeholder title="Saved PGs"     />} />
         <Route path="messages" element={<Placeholder title="Messages"      />} />
         <Route path="reviews"  element={<Placeholder title="Reviews"       />} />
-        <Route path="profile"  element={<Placeholder title="Profile"       />} />
         <Route path="settings" element={<Placeholder title="Settings"      />} />
         <Route path="help"     element={<Placeholder title="Help & Support"/>} />
       </Route>

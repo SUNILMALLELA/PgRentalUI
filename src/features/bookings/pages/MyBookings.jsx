@@ -55,7 +55,7 @@ function BookingCard({ booking, index }) {
         </div>
         <div style={{ display:"flex", flexWrap:"wrap", gap:14, marginBottom:10, fontSize:13, color:"#6b7280" }}>
           {booking.location  && <span>📍 {booking.location}</span>}
-          {booking.visitDate && <span>📅 Visit: {fmtDate(booking.visitDate)}</span>}
+          {booking.visitDate && <span> Visit: {fmtDate(booking.visitDate)}</span>}
         </div>
         {msg && (
           <div style={{ display:"flex", alignItems:"center", gap:6, background:msg.bg, color:msg.color, fontSize:12, fontWeight:500, padding:"6px 10px", borderRadius:7 }}>
@@ -101,7 +101,7 @@ export default function MyBookings() {
 
       <div style={S.header}>
         <div>
-          <h1 style={S.title}>My Bookings</h1>
+          
           <p style={S.subtitle}>Track all your PG visit requests and their status</p>
         </div>
         <button onClick={() => navigate("/home/browse")} style={S.btnPrimary}>Browse PGs</button>
