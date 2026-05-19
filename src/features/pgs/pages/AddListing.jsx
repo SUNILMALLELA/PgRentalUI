@@ -191,7 +191,7 @@ export default function AddListing() {
               </button>
               <button type="submit" disabled={disabled}
                 style={{ display:"flex", alignItems:"center", gap:8, height:38, padding:"0 22px", borderRadius:9, border:"none", background:disabled?"#93b8fc":`linear-gradient(135deg,${C.blue600},${C.blue500})`, fontSize:13, fontWeight:700, color:"#fff", fontFamily:FONT, cursor:disabled?"not-allowed":"pointer" }}>
-                {status==="loading" ? <Spinner/> : "📤"}
+                {status==="loading" ? <Spinner/> : ""}
                 {status==="loading" ? "Submitting…" : "Submit Listing"}
               </button>
             </div>

@@ -13,6 +13,8 @@ import GetListing    from "../features/pgs/pages/GetListing";
 import MyBookings    from "../features/bookings/pages/MyBookings";
 import OwnerBookings from "../features/bookings/pages/OwnerBookings";
 import ProfilePage from "../features/profile/pages/ProfilePage";
+import SavedPgs from "../features/savedPg/pages/SavedPgs";
+import Settings from "../features/settings/pages/Settings";
 
 const Placeholder = ({ title }) => (
   <div style={{ display:"flex", alignItems:"center", justifyContent:"center", height:"calc(100vh - 56px)", flexDirection:"column", gap:12, color:"#94a3b8", fontFamily:"system-ui" }}>
@@ -58,8 +60,14 @@ export default function AppRoutes() {
         <Route path="bookings" element={
           <RoleRoute role="USER"><MyBookings /></RoleRoute>
         }/>
+         <Route path="saved" element={
+          <RoleRoute role="USER"><SavedPgs /></RoleRoute>
+        }/>
         <Route path="profile" element={
-          <RoleRoute role="USER"><ProfilePage /></RoleRoute>
+          <ProfilePage />
+        }/>
+         <Route path="settings" element={
+          <Settings />
         }/>
 
         {/* ── OWNER-only pages ─────────────────────────────────
@@ -79,11 +87,10 @@ export default function AppRoutes() {
         }/>
 
         {/* ── Shared placeholder pages (any logged-in user) ─── */}
-        <Route path="saved"    element={<Placeholder title="Saved PGs"     />} />
+       
         <Route path="messages" element={<Placeholder title="Messages"      />} />
-        <Route path="reviews"  element={<Placeholder title="Reviews"       />} />
-        <Route path="settings" element={<Placeholder title="Settings"      />} />
-        <Route path="help"     element={<Placeholder title="Help & Support"/>} />
+        
+        
       </Route>
 
       {/* Catch-all */}

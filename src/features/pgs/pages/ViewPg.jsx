@@ -4,6 +4,10 @@ import { getPgById } from "../services/pgService";
 import { createBooking } from "../../bookings/services/bookingService";
 import StatusBadge from "../../../components/StatusBadge";
 
+// ── NEW IMPORT ─────────────────────────────────────────────────────────────
+import { savePg,unsavePg,checkIsSaved } from "../../savedPg/services/savedPgService";
+// ──────────────────────────────────────────────────────────────────────────
+
 /* PG Images */
 import pg1 from "../../../assets/Image1.jpg";
 import pg2 from "../../../assets/Image2.jpg";
@@ -15,38 +19,79 @@ import pg6 from "../../../assets/Image6.jpg";
 const PG_IMAGES = [pg1, pg2, pg3, pg4, pg5, pg6];
 
 const GENDER_CONFIG = {
-  MALE: { label: "Male only", bg: "#DBEAFE", color: "#1d4ed8" },
+  MALE:   { label: "Male only",   bg: "#DBEAFE", color: "#1d4ed8" },
   FEMALE: { label: "Female only", bg: "#FCE7F3", color: "#9d174d" },
-  ANY: { label: "Any gender", bg: "#EEF2FF", color: "#3730a3" },
+  ANY:    { label: "Any gender",  bg: "#EEF2FF", color: "#3730a3" },
 };
 
 export default function ViewPg() {
-  const { id } = useParams();
-  const navigate = useNavigate();
+  const { id }     = useParams();
+  const navigate   = useNavigate();
 
-  const [pg, setPg] = useState(null);
+  const [pg, setPg]           = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError]     = useState(null);
 
   const [activeTab, setActiveTab] = useState("overview");
 
   const [showModal, setShowModal] = useState(false);
 
   const [visitDate, setVisitDate] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote]           = useState("");
 
   const [booked, setBooked] = useState(false);
 
+  // ── NEW STATE ────────────────────────────────────────────────────────────
+  const [saved, setSaved]             = useState(false);
+  const [saveLoading, setSaveLoading] = useState(false);
+  const [toast, setToast]             = useState(null); // { msg, type }
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // ── UPDATED useEffect — now also checks save status after PG loads ───────
   useEffect(() => {
     if (!id) return;
 
     setLoading(true);
 
     getPgById(id)
-      .then((res) => setPg(res.data))
+      .then((res) => {
+        setPg(res.data);
+        // NEW: check if this PG is already saved by the current user
+        return checkIsSaved(id);
+      })
+      .then((res) => setSaved(res.data))          // res.data is boolean
       .catch(() => setError("Could not load this listing."))
       .finally(() => setLoading(false));
   }, [id]);
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // ── NEW: toast helper ────────────────────────────────────────────────────
+  const showToast = (msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // ── NEW: save / unsave toggle handler ────────────────────────────────────
+  const handleSaveToggle = async () => {
+    setSaveLoading(true);
+    try {
+      if (saved) {
+        await unsavePg(pg.id);
+        setSaved(false);
+        showToast("Removed from saved list.");
+      } else {
+        await savePg(pg.id);
+        setSaved(true);
+        showToast("PG saved successfully! ");
+      }
+    } catch {
+      showToast("Action failed. Please try again.", "error");
+    } finally {
+      setSaveLoading(false);
+    }
+  };
+  // ─────────────────────────────────────────────────────────────────────────
 
   const handleBooking = async () => {
     try {
@@ -65,13 +110,7 @@ export default function ViewPg() {
 
   if (loading) {
     return (
-      <div
-        style={{
-          padding: 40,
-          textAlign: "center",
-          color: "#9ca3af",
-        }}
-      >
+      <div style={{ padding: 40, textAlign: "center", color: "#9ca3af" }}>
         Loading…
       </div>
     );
@@ -79,21 +118,11 @@ export default function ViewPg() {
 
   if (error) {
     return (
-      <div
-        style={{
-          padding: 40,
-          textAlign: "center",
-          color: "#991b1b",
-        }}
-      >
+      <div style={{ padding: 40, textAlign: "center", color: "#991b1b" }}>
         {error}
-
         <button
           onClick={() => navigate(-1)}
-          style={{
-            marginLeft: 10,
-            cursor: "pointer",
-          }}
+          style={{ marginLeft: 10, cursor: "pointer" }}
         >
           Go back
         </button>
@@ -103,31 +132,60 @@ export default function ViewPg() {
 
   if (!pg) return null;
 
-  const gender =
-    GENDER_CONFIG[pg.genderPreference] ||
-    GENDER_CONFIG.ANY;
+  const gender = GENDER_CONFIG[pg.genderPreference] || GENDER_CONFIG.ANY;
 
   /* Dynamic Image */
-  const image =
-    PG_IMAGES[Number(id) % PG_IMAGES.length];
+  const image = PG_IMAGES[Number(id) % PG_IMAGES.length];
 
   return (
     <div style={S.page}>
       <style>
         {`
           @keyframes fadeIn {
-            from {
-              opacity:0;
-              transform:translateY(8px)
-            }
+            from { opacity:0; transform:translateY(8px) }
+            to   { opacity:1; transform:none }
+          }
 
-            to {
-              opacity:1;
-              transform:none
-            }
+          /* NEW — toast slide-down animation */
+          @keyframes slideDown {
+            from { opacity:0; transform:translateY(-14px) }
+            to   { opacity:1; transform:none }
+          }
+
+          /* NEW — save button pulse when active */
+          @keyframes savePop {
+            0%   { transform: scale(1) }
+            40%  { transform: scale(1.18) }
+            100% { transform: scale(1) }
           }
         `}
       </style>
+
+      {/* ── NEW: Toast notification ────────────────────────────────────── */}
+      {toast && (
+        <div
+          style={{
+            position: "fixed",
+            top: 20,
+            right: 20,
+            zIndex: 200,
+            padding: "10px 18px",
+            borderRadius: 10,
+            fontSize: 14,
+            fontWeight: 500,
+            boxShadow: "0 4px 20px rgba(0,0,0,.12)",
+            animation: "slideDown .25s ease",
+            background: toast.type === "error" ? "#fee2e2" : "#d1fae5",
+            color:      toast.type === "error" ? "#991b1b" : "#065f46",
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+          }}
+        >
+          {toast.type === "error" ? "✕" : "✓"} {toast.msg}
+        </div>
+      )}
+      {/* ───────────────────────────────────────────────────────────────── */}
 
       {/* Breadcrumb */}
       <div
@@ -158,12 +216,7 @@ export default function ViewPg() {
 
         <span style={{ color: "#d1d5db" }}>›</span>
 
-        <span
-          style={{
-            fontSize: 13,
-            color: "#6b7280",
-          }}
-        >
+        <span style={{ fontSize: 13, color: "#6b7280" }}>
           {pg.title}
         </span>
       </div>
@@ -173,22 +226,44 @@ export default function ViewPg() {
         <img
           src={image}
           alt={pg.title}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-          }}
+          style={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
 
         <div style={S.heroOverlay} />
 
-        <div
+        {/* ── NEW: Save / Bookmark button floating on hero ──────────────── */}
+        <button
+          onClick={handleSaveToggle}
+          disabled={saveLoading}
+          title={saved ? "Remove from saved" : "Save this PG"}
           style={{
             position: "absolute",
-            bottom: 20,
-            left: 20,
+            top: 16,
+            right: 16,
+            width: 44,
+            height: 44,
+            borderRadius: "50%",
+            background: saved ? "#3730a3" : "rgba(255,255,255,0.92)",
+            border: "none",
+            cursor: saveLoading ? "not-allowed" : "pointer",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 20,
+            boxShadow: "0 2px 12px rgba(0,0,0,.25)",
+            transition: "background .2s, transform .15s",
+            animation: saved && !saveLoading ? "savePop .35s ease" : "none",
+            zIndex: 10,
           }}
         >
+          {saveLoading
+            ? <span style={{ fontSize: 12, color: "#6b7280" }}>…</span>
+            : <span style={{ filter: saved ? "brightness(10)" : "none" }}>🔖</span>
+          }
+        </button>
+        {/* ───────────────────────────────────────────────────────────────── */}
+
+        <div style={{ position: "absolute", bottom: 20, left: 20 }}>
           <span
             style={{
               ...S.genderBadge,
@@ -210,12 +285,7 @@ export default function ViewPg() {
             {pg.title}
           </h1>
 
-          <div
-            style={{
-              color: "rgba(255,255,255,.85)",
-              fontSize: 14,
-            }}
-          >
+          <div style={{ color: "rgba(255,255,255,.85)", fontSize: 14 }}>
             📍 {pg.location}
           </div>
         </div>
@@ -227,73 +297,42 @@ export default function ViewPg() {
         <div style={{ flex: 1, minWidth: 0 }}>
           {/* Tabs */}
           <div style={S.tabRow}>
-            {["overview", "amenities", "rules"].map(
-              (t) => (
-                <button
-                  key={t}
-                  onClick={() => setActiveTab(t)}
-                  style={{
-                    ...S.tab,
-                    ...(activeTab === t
-                      ? S.tabActive
-                      : {}),
-                  }}
-                >
-                  {t[0].toUpperCase() +
-                    t.slice(1)}
-                </button>
-              )
-            )}
+            {["overview", "amenities", "rules"].map((t) => (
+              <button
+                key={t}
+                onClick={() => setActiveTab(t)}
+                style={{
+                  ...S.tab,
+                  ...(activeTab === t ? S.tabActive : {}),
+                }}
+              >
+                {t[0].toUpperCase() + t.slice(1)}
+              </button>
+            ))}
           </div>
 
           {/* Overview */}
           {activeTab === "overview" && (
             <div>
-              <h2 style={S.sectionTitle}>
-                About this PG
-              </h2>
+              <h2 style={S.sectionTitle}>About this PG</h2>
 
               <p style={S.desc}>
-                {pg.description ||
-                  "No description provided."}
+                {pg.description || "No description provided."}
               </p>
 
               <div style={S.infoGrid}>
                 {[
                   {
                     label: "Monthly rent",
-                    value: `₹${Number(
-                      pg.price
-                    ).toLocaleString(
-                      "en-IN"
-                    )}/mo`,
+                    value: `₹${Number(pg.price).toLocaleString("en-IN")}/mo`,
                   },
-                  {
-                    label: "Gender",
-                    value: gender.label,
-                  },
-                  {
-                    label: "Location",
-                    value: pg.location,
-                  },
-                  {
-                    label: "Listed by",
-                    value:
-                      pg.ownerName ||
-                      "Owner",
-                  },
+                  { label: "Gender",    value: gender.label },
+                  { label: "Location",  value: pg.location  },
+                  { label: "Listed by", value: pg.ownerName || "Owner" },
                 ].map(({ label, value }) => (
-                  <div
-                    key={label}
-                    style={S.infoCard}
-                  >
-                    <div style={S.infoLabel}>
-                      {label}
-                    </div>
-
-                    <div style={S.infoValue}>
-                      {value}
-                    </div>
+                  <div key={label} style={S.infoCard}>
+                    <div style={S.infoLabel}>{label}</div>
+                    <div style={S.infoValue}>{value}</div>
                   </div>
                 ))}
               </div>
@@ -303,18 +342,9 @@ export default function ViewPg() {
           {/* Amenities */}
           {activeTab === "amenities" && (
             <div>
-              <h2 style={S.sectionTitle}>
-                Amenities
-              </h2>
-
-              <p
-                style={{
-                  fontSize: 14,
-                  color: "#6b7280",
-                }}
-              >
-                Amenities are mentioned in the
-                description above.
+              <h2 style={S.sectionTitle}>Amenities</h2>
+              <p style={{ fontSize: 14, color: "#6b7280" }}>
+                Amenities are mentioned in the description above.
               </p>
             </div>
           )}
@@ -322,9 +352,7 @@ export default function ViewPg() {
           {/* Rules */}
           {activeTab === "rules" && (
             <div>
-              <h2 style={S.sectionTitle}>
-                House rules
-              </h2>
+              <h2 style={S.sectionTitle}>House rules</h2>
 
               {[
                 "No smoking inside rooms",
@@ -338,8 +366,7 @@ export default function ViewPg() {
                     alignItems: "center",
                     gap: 10,
                     padding: "11px 0",
-                    borderBottom:
-                      "1px solid #f9fafb",
+                    borderBottom: "1px solid #f9fafb",
                   }}
                 >
                   <span
@@ -350,8 +377,7 @@ export default function ViewPg() {
                       borderRadius: "50%",
                       display: "flex",
                       alignItems: "center",
-                      justifyContent:
-                        "center",
+                      justifyContent: "center",
                       color: "#065f46",
                       flexShrink: 0,
                       fontSize: 13,
@@ -360,14 +386,7 @@ export default function ViewPg() {
                     ✓
                   </span>
 
-                  <span
-                    style={{
-                      fontSize: 14,
-                      color: "#374151",
-                    }}
-                  >
-                    {r}
-                  </span>
+                  <span style={{ fontSize: 14, color: "#374151" }}>{r}</span>
                 </div>
               ))}
             </div>
@@ -384,11 +403,7 @@ export default function ViewPg() {
                 color: "#111827",
               }}
             >
-              ₹
-              {Number(pg.price).toLocaleString(
-                "en-IN"
-              )}
-
+              ₹{Number(pg.price).toLocaleString("en-IN")}
               <span
                 style={{
                   fontSize: 14,
@@ -445,13 +460,7 @@ export default function ViewPg() {
                   >
                     {pg.ownerName}
                   </div>
-
-                  <div
-                    style={{
-                      fontSize: 12,
-                      color: "#6b7280",
-                    }}
-                  >
+                  <div style={{ fontSize: 12, color: "#6b7280" }}>
                     Property owner
                   </div>
                 </div>
@@ -480,9 +489,7 @@ export default function ViewPg() {
 
             {/* Book Button */}
             <button
-              onClick={() =>
-                setShowModal(true)
-              }
+              onClick={() => setShowModal(true)}
               disabled={booked}
               style={{
                 ...S.btnPrimary,
@@ -492,11 +499,35 @@ export default function ViewPg() {
                 opacity: booked ? 0.7 : 1,
               }}
             >
-              {" "}
-              {booked
-                ? "Requested"
-                : "Book a visit"}
+              {booked ? "Requested" : "Book a visit"}
             </button>
+
+            {/* ── NEW: Save / Unsave button in sidebar ──────────────────── */}
+            <button
+              onClick={handleSaveToggle}
+              disabled={saveLoading}
+              style={{
+                ...S.btnOutline,
+                width: "100%",
+                justifyContent: "center",
+                marginBottom: 10,
+                // Highlight when saved
+                color:       saved ? "#3730a3" : "#374151",
+                borderColor: saved ? "#a5b4fc"  : "#e5e7eb",
+                background:  saved ? "#EEF2FF"  : "#fff",
+                transition:  "all .2s",
+                opacity: saveLoading ? 0.7 : 1,
+                cursor: saveLoading ? "not-allowed" : "pointer",
+              }}
+            >
+              {saveLoading
+                ? "Please wait…"
+                : saved
+                  ? " Saved"
+                  : " Save PG"
+              }
+            </button>
+            {/* ───────────────────────────────────────────────────────────── */}
 
             {/* Phone */}
             {pg.ownerPhone && (
@@ -507,20 +538,19 @@ export default function ViewPg() {
                   textAlign: "center",
                 }}
               >
-                 {pg.ownerPhone}
+                {pg.ownerPhone}
               </div>
             )}
           </div>
         </div>
       </div>
 
-      {/* Modal */}
+      {/* Booking Modal */}
       {showModal && (
         <div
           style={S.overlay}
           onClick={(e) =>
-            e.target === e.currentTarget &&
-            setShowModal(false)
+            e.target === e.currentTarget && setShowModal(false)
           }
         >
           <div style={S.modal}>
@@ -541,55 +571,30 @@ export default function ViewPg() {
                 marginBottom: 20,
               }}
             >
-              Choose a date and we'll notify
-              the owner.
+              Choose a date and we'll notify the owner.
             </p>
 
-            <label style={S.modalLabel}>
-              Preferred visit date
-            </label>
+            <label style={S.modalLabel}>Preferred visit date</label>
 
             <input
               type="date"
               value={visitDate}
-              onChange={(e) =>
-                setVisitDate(e.target.value)
-              }
-              min={
-                new Date()
-                  .toISOString()
-                  .split("T")[0]
-              }
-              style={{
-                ...S.modalInput,
-                marginBottom: 16,
-              }}
+              onChange={(e) => setVisitDate(e.target.value)}
+              min={new Date().toISOString().split("T")[0]}
+              style={{ ...S.modalInput, marginBottom: 16 }}
             />
 
-            <label style={S.modalLabel}>
-              Message to owner 
-            </label>
+            <label style={S.modalLabel}>Message to owner</label>
 
             <textarea
               value={note}
-              onChange={(e) =>
-                setNote(e.target.value)
-              }
+              onChange={(e) => setNote(e.target.value)}
               placeholder="Any specific requirements?"
               rows={3}
-              style={{
-                ...S.modalInput,
-                resize: "vertical",
-                marginBottom: 20,
-              }}
+              style={{ ...S.modalInput, resize: "vertical", marginBottom: 20 }}
             />
 
-            <div
-              style={{
-                display: "flex",
-                gap: 10,
-              }}
-            >
+            <div style={{ display: "flex", gap: 10 }}>
               <button
                 onClick={handleBooking}
                 disabled={!visitDate}
@@ -597,18 +602,14 @@ export default function ViewPg() {
                   ...S.btnPrimary,
                   flex: 1,
                   justifyContent: "center",
-                  opacity: !visitDate
-                    ? 0.6
-                    : 1,
+                  opacity: !visitDate ? 0.6 : 1,
                 }}
               >
                 Confirm request
               </button>
 
               <button
-                onClick={() =>
-                  setShowModal(false)
-                }
+                onClick={() => setShowModal(false)}
                 style={S.btnOutline}
               >
                 Cancel
@@ -621,13 +622,13 @@ export default function ViewPg() {
   );
 }
 
+/* ─── Styles (unchanged from original + no new additions needed) ─────────── */
 const S = {
   page: {
     maxWidth: 1100,
     margin: "0 auto",
     padding: "20px 28px 60px",
-    fontFamily:
-      "'DM Sans',system-ui,sans-serif",
+    fontFamily: "'DM Sans',system-ui,sans-serif",
   },
 
   hero: {

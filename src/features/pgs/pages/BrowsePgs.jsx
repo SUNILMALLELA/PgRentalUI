@@ -68,7 +68,7 @@ function PgCard({ pg, index, onView }) {
       {/* Image Section */}
       <div style={{ position: "relative", overflow: "hidden" }}>
         <img
-          src={PG_IMAGES[index % PG_IMAGES.length]}
+         src={PG_IMAGES[pg.id % PG_IMAGES.length]}
           alt={pg.title}
           style={{
             width: "100%",

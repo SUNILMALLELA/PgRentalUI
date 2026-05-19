@@ -1,22 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-
-/**
- * AccessDenied
- * Shown when a user navigates to a page they don't have role access to.
- *
- * Props:
- *   requiredRole — "USER" | "OWNER"   (what role IS needed)
- */
 export default function AccessDenied({ requiredRole = "USER" }) {
   const navigate = useNavigate();
   const { user } = useAuth();
-
   const isOwner     = user?.role?.includes("OWNER");
   const currentRole = isOwner ? "Owner" : "Tenant";
   const neededRole  = requiredRole === "OWNER" ? "Owner" : "Tenant";
-
-  /* Where to send them based on their real role */
   const goHome = () => navigate("/home/dashboard");
   const goToRightPlace = () =>
     navigate(requiredRole === "OWNER" ? "/home/browse" : "/home/listings");
@@ -29,7 +18,6 @@ export default function AccessDenied({ requiredRole = "USER" }) {
       `}</style>
 
       <div style={S.card}>
-        {/* Lock icon */}
         <div style={S.iconWrap}>
           <svg width="36" height="36" viewBox="0 0 24 24" fill="none">
             <rect x="3" y="11" width="18" height="11" rx="2" stroke="#dc2626" strokeWidth="1.8"/>
@@ -37,15 +25,12 @@ export default function AccessDenied({ requiredRole = "USER" }) {
             <circle cx="12" cy="16" r="1.5" fill="#dc2626"/>
           </svg>
         </div>
-
-        {/* Title */}
         <h1 style={S.title}>Access Denied</h1>
         <p style={S.sub}>
           This page is for <strong>{neededRole} accounts</strong> only.
           You're logged in as a <strong>{currentRole}</strong>.
         </p>
 
-        {/* Info strip */}
         <div style={S.infoStrip}>
           <span style={S.infoDot} />
           <span>
@@ -55,7 +40,7 @@ export default function AccessDenied({ requiredRole = "USER" }) {
           </span>
         </div>
 
-        {/* Buttons */}
+        
         <div style={S.btnRow}>
           <button onClick={goHome} style={S.btnOutline}>
             ← Go to Dashboard

@@ -28,7 +28,6 @@ export function AuthProvider({ children }) {
   );
 }
 
-/** Convenience hook — import useAuth instead of useContext(AuthContext) */
 export function useAuth() {
   return useContext(AuthContext);
 }

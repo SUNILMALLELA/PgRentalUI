@@ -1,7 +1,4 @@
-/**
- * EmptyState — shows a centred illustration + message.
- * Usage: <EmptyState title="No PGs found" sub="Try a different search." action={{ label:"Browse", onClick: fn }} />
- */
+
 export default function EmptyState({ title, sub, action }) {
   return (
     <div style={{

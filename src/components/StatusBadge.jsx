@@ -1,7 +1,4 @@
-/**
- * StatusBadge — reusable pill for PENDING / APPROVED / REJECTED.
- * Usage: <StatusBadge status="APPROVED" />
- */
+
 const CONFIG = {
   APPROVED:  { label: "Approved",  bg: "#D1FAE5", color: "#065F46", dot: "#10B981", border: "#A7F3D0" },
   PENDING:   { label: "Pending",   bg: "#FEF3C7", color: "#92400E", dot: "#F59E0B", border: "#FDE68A" },

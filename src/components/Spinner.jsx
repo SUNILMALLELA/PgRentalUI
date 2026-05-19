@@ -1,4 +1,3 @@
-/** Reusable inline spinner. color defaults to white (for use inside dark buttons). */
 export default function Spinner({ size = 15, color = "white", trackOpacity = 0.3 }) {
   return (
     <svg

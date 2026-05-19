@@ -1,12 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { C, FONT } from "../theme";
-
-/* ─────────────────────────────────────────────────────────
-   ALL nav items are always visible.
-   Role-based page blocking is handled by RoleRoute in AppRoutes.
-───────────────────────────────────────────────────────── */
-
 const SECTIONS = [
   {
     label: "User",
@@ -30,9 +24,7 @@ const SECTIONS = [
     items: [
       { key: "profile",  label: "Profile",       path: "/home/profile"   },
       { key: "messages", label: "Messages",       path: "/home/messages"  },
-      { key: "reviews",  label: "Reviews",        path: "/home/reviews"   },
       { key: "settings", label: "Settings",       path: "/home/settings"  },
-      { key: "help",     label: "Help & Support", path: "/home/help"      },
     ],
   },
 ];

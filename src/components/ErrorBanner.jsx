@@ -1,4 +1,4 @@
-/** Displays an error message with an optional retry button. */
+
 export default function ErrorBanner({ message, onRetry }) {
   return (
     <div style={{
